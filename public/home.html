@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vedanayagi spinning</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #f4f6f9;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+    width: 240px;
+    height: 100vh;
+    background: white;
+    position: fixed;
+    left: 0;
+    top: 0;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.08);
+    z-index: 1000;
+}
+
+.sidebar-title {
+    padding: 20px;
+    font-size: 20px;
+    font-weight: bold;
+    border-bottom: 1px solid #eee;
+}
+
+.menu-item {
+    padding: 12px 20px;
+    cursor: pointer;
+}
+
+.menu-item:hover {
+    background: #f2f4f8;
+}
+
+.dropdown-content {
+    display: none;
+    background: #fafbfc;
+}
+
+.dropdown-content div {
+    padding: 10px 35px;
+    cursor: pointer;
+}
+
+.dropdown-content div:hover {
+    background: #eef2f7;
+}
+
+.dropdown.active .dropdown-content {
+    display: block;
+}
+
+/* ===== CONTENT ===== */
+.main-content {
+    margin-left: 240px;
+    padding: 20px;
+    display: flex;
+    align-items: flex-start;
+}
+
+/* ===== CHART CARD TOP LEFT ===== */
+.chart-container {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    width: 420px;
+}
+
+.date-box{
+    margin-bottom: 15px;
+}
+
+iframe{
+    width:100%;
+    height:90vh;
+    border:none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<div class="sidebar">
+
+    <div class="sidebar-title">Vedanayagi spinning</div>
+
+    <div class="menu-item" onclick="showHome()">Home</div>
+
+    <div class="menu-item dropdown" onclick="toggleDropdown(this)">
+        Create ▾
+        <div class="dropdown-content">
+            <div onclick="loadPage('index.html')">Staff</div>
+            <div onclick="loadPage('department.html')">Department</div>
+            <div onclick="loadPage('machinery.html')">Machinery</div>
+        </div>
+    </div>
+
+    <div class="menu-item dropdown" onclick="toggleDropdown(this)">
+        Data Entry ▾
+        <div class="dropdown-content">
+            <div onclick="loadPage('ideal-entry.html')">Ideal Entry</div>
+        </div>
+    </div>
+
+    <div class="menu-item dropdown" onclick="toggleDropdown(this)">
+        Reports ▾
+        <div class="dropdown-content">
+            <div onclick="loadPage('report-date.html')">Date Report</div>
+            <div onclick="loadPage('report-machine.html')">Machine Report</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ===== CONTENT ===== -->
+<div class="main-content">
+
+<div id="homeContent" class="chart-container">
+
+<h2>Ring Frame Ideal Distribution</h2>
+
+<div class="date-box">
+Select Date :
+<input type="date" id="chartDate" onchange="loadPie()">
+</div>
+
+<canvas id="idealPie"></canvas>
+
+</div>
+
+<iframe id="contentFrame" style="display:none;"></iframe>
+
+</div>
+
+<script>
+
+let pieChart;
+
+/* ===== MENU ===== */
+function toggleDropdown(el){
+    el.classList.toggle("active");
+}
+
+function showHome(){
+    document.getElementById("homeContent").style.display="block";
+    document.getElementById("contentFrame").style.display="none";
+}
+
+function loadPage(page){
+    document.getElementById("homeContent").style.display="none";
+    const frame=document.getElementById("contentFrame");
+    frame.style.display="block";
+    frame.src=page;
+}
+
+/* ===== DATE DEFAULT ===== */
+function setToday(){
+    const today=new Date().toISOString().split("T")[0];
+    document.getElementById("chartDate").value=today;
+}
+
+/* ===== LOAD PIE ===== */
+async function loadPie(){
+
+    const date=document.getElementById("chartDate").value;
+
+    const res=await fetch(`/ideal-summary?date=${date}`);
+    const data=await res.json();
+
+    const values=[
+        Number(data.bobbin)||0,
+        Number(data.spindle)||0,
+        Number(data.cots)||0,
+        Number(data.tap)||0,
+        Number(data.holder)||0,
+        Number(data.top_arm)||0,
+        Number(data.other)||0
+    ];
+
+    if(pieChart) pieChart.destroy();
+
+    pieChart=new Chart(document.getElementById("idealPie"),{
+        type:'pie',
+        data:{
+            labels:[
+                "Bobbin",
+                "Spindle",
+                "Cots",
+                "Tap",
+                "Holder",
+                "Top Arm",
+                "Other"
+            ],
+            datasets:[{data:values}]
+        },
+        plugins:[ChartDataLabels],
+        options:{
+            plugins:{
+                legend:{ position:'top' },
+                datalabels:{
+    formatter:(value,ctx)=>{
+        if(value === 0) return null;   // Hide zero values
+
+        const label = ctx.chart.data.labels[ctx.dataIndex];
+        return label + "\n" + value;
+    },
+
+                    color:'#000',
+                    font:{ weight:'bold', size:14 },
+                    textAlign:'center'
+                }
+            }
+        }
+    });
+}
+
+setToday();
+loadPie();
+
+</script>
+
+</body>
+</html>

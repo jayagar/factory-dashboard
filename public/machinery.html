@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Machinery Management</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    padding: 20px;
+    background: #f4f6f9;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+h2 { text-align: center; }
+
+form {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+input, select, button {
+    padding: 10px;
+    font-size: 16px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+}
+
+@media(max-width:600px){
+    form { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>Machinery Management</h2>
+
+<form id="machineryForm">
+    <input type="hidden" id="machineryId">
+
+    <input type="text" id="machineName" placeholder="Machine Name" required>
+
+    <select id="departmentSelect" required>
+        <option value="">Select Department</option>
+    </select>
+
+    <button type="submit">Save</button>
+</form>
+
+<table>
+<thead>
+<tr>
+<th>Machine</th>
+<th>Department</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="machineryTable"></tbody>
+</table>
+
+</div>
+
+<script>
+
+const API = "/machinery";
+
+/* ===== Load Department Dropdown ===== */
+
+async function loadDepartmentDropdown(){
+    const res = await fetch("/department-list");
+    const data = await res.json();
+
+    const select = document.getElementById("departmentSelect");
+
+    select.innerHTML = "<option value=''>Select Department</option>";
+
+    data.forEach(dep=>{
+        const option = document.createElement("option");
+        option.value = dep.department_id;
+        option.textContent = dep.department_name;
+        select.appendChild(option);
+    });
+}
+
+/* ===== Load Machinery ===== */
+
+async function loadMachinery(){
+    const res = await fetch(API);
+    const data = await res.json();
+
+    const table = document.getElementById("machineryTable");
+    table.innerHTML = "";
+
+    data.forEach(m=>{
+        table.innerHTML += `
+        <tr>
+            <td>${m.machine_name}</td>
+            <td>${m.department_name || ""}</td>
+            <td>
+                <button onclick="editMachinery(${m.machinery_id},'${m.machine_name}')">Edit</button>
+                <button onclick="deleteMachinery(${m.machinery_id})">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+/* ===== Submit ===== */
+
+document.getElementById("machineryForm").addEventListener("submit", async e=>{
+    e.preventDefault();
+
+    const id = document.getElementById("machineryId").value;
+    const machine_name = document.getElementById("machineName").value;
+    const department_id = document.getElementById("departmentSelect").value;
+
+    if(id){
+        await fetch(API+"/"+id,{
+            method:"PUT",
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({machine_name, department_id})
+        });
+    }else{
+        await fetch(API,{
+            method:"POST",
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({machine_name, department_id})
+        });
+    }
+
+    document.getElementById("machineryForm").reset();
+    loadMachinery();
+});
+
+/* ===== Edit ===== */
+
+function editMachinery(id,name){
+    document.getElementById("machineryId").value=id;
+    document.getElementById("machineName").value=name;
+}
+
+/* ===== Delete ===== */
+
+async function deleteMachinery(id){
+    await fetch(API+"/"+id,{method:"DELETE"});
+    loadMachinery();
+}
+
+/* ===== Initial Load ===== */
+
+loadMachinery();
+loadDepartmentDropdown();
+
+</script>
+
+</body>
+</html>

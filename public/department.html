@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Department Manager</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    padding: 20px;
+    background: #f4f6f9;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+h2 { text-align: center; }
+
+form {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+input, select, button {
+    padding: 10px;
+    font-size: 16px;
+}
+
+button { cursor: pointer; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+}
+
+@media(max-width:600px){
+    form { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>Department Management</h2>
+
+<form id="deptForm">
+    <input type="hidden" id="deptId">
+
+    <input type="text" id="deptName" placeholder="Department Name" required>
+
+    <select id="staffSelect" required>
+        <option value="">Select Department In Charge</option>
+    </select>
+
+    <button type="submit">Save</button>
+</form>
+
+<table>
+<thead>
+<tr>
+<th>Department</th>
+<th>In Charge</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="deptTable"></tbody>
+</table>
+
+</div>
+
+<script>
+
+const API = "/departments";
+
+/* ================= LOAD STAFF DROPDOWN ================= */
+
+async function loadStaffDropdown(){
+    try{
+        const res = await fetch("/staff-list");
+        const data = await res.json();
+
+        const select = document.getElementById("staffSelect");
+
+        select.innerHTML = "<option value=''>Select Department In Charge</option>";
+
+        data.forEach(staff=>{
+            const option = document.createElement("option");
+            option.value = staff.id;
+            option.textContent = staff.name;
+            select.appendChild(option);
+        });
+
+    }catch(err){
+        console.error("Dropdown Load Error:", err);
+    }
+}
+
+/* ================= LOAD DEPARTMENTS ================= */
+
+async function loadDepartments(){
+    const res = await fetch(API);
+    const data = await res.json();
+
+    const table = document.getElementById("deptTable");
+    table.innerHTML = "";
+
+    data.forEach(dep=>{
+        table.innerHTML += `
+        <tr>
+            <td>${dep.department_name}</td>
+            <td>${dep.department_in_charge || ""}</td>
+            <td>
+                <button onclick="editDept(${dep.department_id},'${dep.department_name}')">Edit</button>
+                <button onclick="deleteDept(${dep.department_id})">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+/* ================= SUBMIT FORM ================= */
+
+document.getElementById("deptForm").addEventListener("submit", async e=>{
+    e.preventDefault();
+
+    const id = document.getElementById("deptId").value;
+    const department_name = document.getElementById("deptName").value;
+    const staff_id = document.getElementById("staffSelect").value;
+
+    if(!staff_id){
+        alert("Please select Department In Charge");
+        return;
+    }
+
+    if(id){
+        await fetch(API+"/"+id,{
+            method:"PUT",
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({department_name, staff_id})
+        });
+    }else{
+        await fetch(API,{
+            method:"POST",
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({department_name, staff_id})
+        });
+    }
+
+    document.getElementById("deptForm").reset();
+    loadDepartments();
+});
+
+/* ================= EDIT ================= */
+
+function editDept(id,name){
+    document.getElementById("deptId").value=id;
+    document.getElementById("deptName").value=name;
+}
+
+/* ================= DELETE ================= */
+
+async function deleteDept(id){
+    await fetch(API+"/"+id,{method:"DELETE"});
+    loadDepartments();
+}
+
+/* ================= INITIAL LOAD ================= */
+
+loadDepartments();
+loadStaffDropdown();
+
+</script>
+
+</body>
+</html>

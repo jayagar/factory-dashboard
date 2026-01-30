@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ring Frame Ideal Entry</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#f4f6f9;
+    padding:15px;
+    margin:0;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:10px;
+}
+
+h2{
+    text-align:center;
+    margin-top:0;
+}
+
+/* ===== DROPDOWN STYLE LIKE STAFF PAGE ===== */
+select{
+    padding:10px;
+    margin:5px 0;
+    width:100%;
+    font-size:16px;
+}
+
+/* ===== COUNTER ROW ===== */
+/* ===== COUNTER ROW ===== */
+.counter-row{
+    margin:12px 0;
+}
+
+/* Label */
+.counter-row > div:first-child{
+    font-weight:bold;
+    margin-bottom:6px;
+}
+
+/* ===== PERFECT EVEN COUNTER BAR ===== */
+.counter-box{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr; /* Equal width */
+    width:100%;
+    border:1px solid #ddd;
+    border-radius:8px;
+    overflow:hidden;
+    height:55px; /* Equal height */
+}
+
+/* Buttons */
+button.counter{
+    width:100%;
+    height:100%;
+    font-size:22px;
+    border:none;
+    background:#007bff;
+    color:white;
+    cursor:pointer;
+}
+
+/* Hover */
+button.counter:hover{
+    background:#0056b3;
+}
+
+/* Count Display */
+.count{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:22px;
+    background:#f7f9fc;
+    height:100%;
+}
+
+
+/* ===== TOTAL ===== */
+.total-box{
+    margin-top:20px;
+    font-size:22px;
+    font-weight:bold;
+    text-align:center;
+}
+
+/* ===== SAVE BUTTON ===== */
+button.save{
+    padding:12px;
+    margin-top:10px;
+    width:100%;
+    border:none;
+    border-radius:8px;
+    background:#28a745;
+    color:white;
+    font-size:18px;
+    cursor:pointer;
+}
+
+button.save:hover{
+    background:#1e7e34;
+}
+
+/* MOBILE */
+@media(max-width:600px){
+    button.counter{
+        height:50px;
+        font-size:24px;
+    }
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Ring Frame Ideal Entry</h2>
+
+<select id="machineSelect"></select>
+<select id="staffSelect"></select>
+
+<div id="counters"></div>
+
+<div class="total-box">
+TOTAL = <span id="total">0</span>
+</div>
+
+<button class="save" onclick="saveData()">SAVE ENTRY</button>
+
+</div>
+
+<script>
+
+/* ===== YOUR ORIGINAL JS — UNCHANGED ===== */
+
+const items = [
+"bobbin_ideal",
+"spindle_ideal",
+"cots_ideal",
+"tap_ideal",
+"bobbin_holder_ideal",
+"top_arm_ideal",
+"other"
+];
+
+let values = {};
+
+const counterDiv = document.getElementById("counters");
+
+items.forEach(item=>{
+    values[item]=0;
+
+    counterDiv.innerHTML += `
+    <div class="counter-row">
+        <div>${item}</div>
+        <div class="counter-box">
+            <button class="counter" onclick="change('${item}',-1)">-</button>
+            <div class="count" id="${item}">0</div>
+            <button class="counter" onclick="change('${item}',1)">+</button>
+        </div>
+    </div>
+    `;
+});
+
+function change(item,val){
+    values[item]+=val;
+    if(values[item]<0) values[item]=0;
+    document.getElementById(item).innerText=values[item];
+    calcTotal();
+}
+
+function calcTotal(){
+    let total=0;
+    Object.values(values).forEach(v=> total+=v);
+    document.getElementById("total").innerText=total;
+}
+
+async function loadMachines(){
+    const res=await fetch("/machine-list");
+    const data=await res.json();
+    const sel=document.getElementById("machineSelect");
+
+    sel.innerHTML="<option value=''>Select Machine</option>";
+
+    data.forEach(m=>{
+        sel.innerHTML+=`<option value="${m.machinery_id}">${m.machine_name}</option>`;
+    });
+}
+
+async function loadStaff(){
+    const res=await fetch("/staff-list");
+    const data=await res.json();
+    const sel=document.getElementById("staffSelect");
+
+    sel.innerHTML="<option value=''>Select Person</option>";
+
+    data.forEach(s=>{
+        sel.innerHTML+=`<option value="${s.id}">${s.name}</option>`;
+    });
+}
+
+async function saveData(){
+
+    const machine_id=document.getElementById("machineSelect").value;
+    const staff_id=document.getElementById("staffSelect").value;
+
+    if(!machine_id || !staff_id){
+        alert("Select Machine and Person");
+        return;
+    }
+
+    const body={
+        machine_id,
+        staff_id,
+        ...values
+    };
+
+    await fetch("/ideal-entry",{
+        method:"POST",
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(body)
+    });
+
+    alert("Saved Successfully");
+}
+
+loadMachines();
+loadStaff();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff Manager</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    padding: 15px;
+    background: #f5f6fa;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+h2 {
+    text-align: center;
+    margin-top: 0;
+}
+
+form {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+input, button {
+    padding: 10px;
+    font-size: 16px;
+}
+
+/* ✅ Better Buttons */
+button {
+    cursor: pointer;
+    border: none;
+    background: #007bff;
+    color: white;
+    border-radius: 6px;
+}
+
+button:hover {
+    background: #0056b3;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+}
+
+.action-btn {
+    margin-right: 5px;
+}
+
+/* Mobile Responsive */
+@media(max-width:600px){
+    form {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>Staff Management</h2>
+
+<form id="staffForm">
+    <input type="hidden" id="staffId">
+    <input type="text" id="name" placeholder="Name" required>
+    <input type="text" id="department" placeholder="Department" required>
+    <button type="submit">Save</button>
+</form>
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Department</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="staffTable"></tbody>
+</table>
+</div>
+
+<script>
+
+/* ✅ RELATIVE API (Hosting + iframe Safe) */
+const API = "/staff";
+
+/* ===== LOAD STAFF ===== */
+async function loadStaff(){
+    const res = await fetch(API);
+    const data = await res.json();
+
+    const table = document.getElementById("staffTable");
+    table.innerHTML = "";
+
+    data.forEach(staff => {
+        table.innerHTML += `
+        <tr>
+            <td>${staff.name}</td>
+            <td>${staff.department}</td>
+            <td>
+                <button class="action-btn" onclick="editStaff(${staff.id},'${staff.name}','${staff.department}')">Edit</button>
+                <button onclick="deleteStaff(${staff.id})">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+/* ===== SAVE STAFF ===== */
+document.getElementById("staffForm").addEventListener("submit", async e=>{
+    e.preventDefault();
+
+    const id = document.getElementById("staffId").value;
+    const name = document.getElementById("name").value;
+    const department = document.getElementById("department").value;
+
+    /* ===== DUPLICATE CHECK ONLY FOR NEW ENTRY ===== */
+    if(!id){
+        const checkRes = await fetch("/staff/check/" + encodeURIComponent(name));
+        const checkData = await checkRes.json();
+
+        if(checkData.exists){
+            const confirmSave = confirm(
+                "This staff name already exists.\nDo you still want to save?"
+            );
+
+            if(!confirmSave){
+                return;
+            }
+        }
+    }
+
+    /* ===== SAVE ===== */
+    if(id){
+        await fetch("/staff/"+id,{
+            method:"PUT",
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({name,department})
+        });
+    }else{
+        await fetch("/staff",{
+            method:"POST",
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({name,department})
+        });
+    }
+
+    document.getElementById("staffForm").reset();
+    loadStaff();
+});
+
+/* ===== EDIT STAFF ===== */
+function editStaff(id,name,department){
+    document.getElementById("staffId").value=id;
+    document.getElementById("name").value=name;
+    document.getElementById("department").value=department;
+}
+
+/* ===== DELETE STAFF ===== */
+async function deleteStaff(id){
+    await fetch(API+"/"+id,{method:"DELETE"});
+    loadStaff();
+}
+
+/* ===== INITIAL LOAD ===== */
+loadStaff();
+
+</script>
+
+</body>
+</html>
